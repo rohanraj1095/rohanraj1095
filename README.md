@@ -50,7 +50,56 @@ My experience at Tech Mahindra spans software testing, API validation, defect in
 
 Currently exploring Python, Kubernetes, AI engineering and deeper test automation.
 
-## Selected projects
+## Engineering dashboard
+
+<div align="center">
+<a href="https://github.com/rohanraj1095/rohanraj1095/actions/workflows/engineering-dashboard.yml"><img src="https://raw.githubusercontent.com/rohanraj1095/rohanraj1095/main/assets/engineering-status.svg" alt="Latest public smoke check results and response times" width="100%"/></a>
+</div>
+
+| Signal | Latest status | Details |
+| :--- | :--- | :--- |
+| Portfolio build & deployment | [![Pages deployment](https://github.com/rohanraj1095/rohanraj1095.github.io/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/rohanraj1095/rohanraj1095.github.io/actions/workflows/deploy.yml) | [Deployment history](https://github.com/rohanraj1095/rohanraj1095.github.io/actions) |
+| Public smoke tests | [![Engineering health](https://github.com/rohanraj1095/rohanraj1095/actions/workflows/engineering-dashboard.yml/badge.svg?branch=main)](https://github.com/rohanraj1095/rohanraj1095/actions/workflows/engineering-dashboard.yml) | [Test reports and run history](https://github.com/rohanraj1095/rohanraj1095/actions/workflows/engineering-dashboard.yml) |
+| OwlSync source changes | [![Last commit](https://img.shields.io/github/last-commit/rohanraj1095/OwlSync-Backend?label=last%20commit&color=0e75b6)](https://github.com/rohanraj1095/OwlSync-Backend/commits/main/) | [Releases & source](https://github.com/rohanraj1095/OwlSync-Backend/releases) |
+
+<sub>Checks run twice daily via GitHub Actions. The dashboard reports actual GET response status and content checks, with measured response times including Render cold starts. These are public smoke tests, not full authenticated or integration tests.</sub>
+
+## Project showcase
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 01 / OwlSync
+![Backend](https://img.shields.io/badge/ENGINEERING-Backend-2563eb?style=flat-square) ![Live demo](https://img.shields.io/badge/DEMO-Public-0d9488?style=flat-square)
+
+**Smart expense analytics platform**
+
+Node.js · Express · MongoDB · Redis · LLM
+
+Auth, idempotent ingestion, caching and financial insights.
+
+[Source code](https://github.com/rohanraj1095/OwlSync-Backend) • [Live API demo](https://owlsync-backend.onrender.com/demo/)
+
+</td>
+<td width="50%" valign="top">
+
+### 02 / Engineering Portfolio
+![Frontend](https://img.shields.io/badge/ENGINEERING-Interactive_UI-2563eb?style=flat-square) [![Deploy](https://github.com/rohanraj1095/rohanraj1095.github.io/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/rohanraj1095/rohanraj1095.github.io/actions/workflows/deploy.yml)
+
+**Build beyond the surface.**
+
+React · Tailwind CSS · Vite · GitHub Pages
+
+Interactive constellation, case studies and engineering playground.
+
+[Explore the site](https://rohanraj1095.github.io/) • [Deployment history](https://github.com/rohanraj1095/rohanraj1095.github.io/actions)
+
+</td>
+</tr>
+</table>
+
+## Architecture & implementation
 
 ### OwlSync · Smart Expense Analytics Platform
 
@@ -65,11 +114,44 @@ A modular personal finance backend built to turn transaction data into useful in
 
 [Source code](https://github.com/rohanraj1095/OwlSync-Backend) · [Live API](https://owlsync-backend.onrender.com/) · [Interactive API demo](https://owlsync-backend.onrender.com/demo/)
 
+
+<details>
+<summary><strong>See system architecture</strong></summary>
+
+```mermaid
+flowchart LR
+  A[Client / API demo] --> B[Express routes]
+  B --> C[Controllers]
+  C --> D[Services]
+  D --> E[Repositories]
+  E --> F[(MongoDB)]
+  D --> G[(Redis)]
+  D --> H[LLM insights]
+```
+
+</details>
+
 ### Engineering Portfolio
 
 An interactive React and Tailwind CSS portfolio with project case studies, an engineering constellation, a live engineering playground and two dark themes.
 
 [Explore portfolio](https://rohanraj1095.github.io/)
+
+
+<details>
+<summary><strong>See build and delivery architecture</strong></summary>
+
+```mermaid
+flowchart LR
+  A[Private React source] --> B[Vite production build]
+  B --> C[Public compiled assets]
+  C --> D[GitHub Actions]
+  D --> E[GitHub Pages]
+  E --> F[Browser]
+  F --> G[OwlSync public demo]
+```
+
+</details>
 
 ### Playwright Test Automation Framework · In progress
 
