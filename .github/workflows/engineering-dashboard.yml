@@ -1,0 +1,97 @@
+name: Engineering health dashboard
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2,14 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/engineering-dashboard.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: engineering-dashboard
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run public HTTP smoke checks and render dashboard
+        run: |
+          python3 - <<'PY'
+          from concurrent.futures import ThreadPoolExecutor
+          from datetime import datetime, timezone
+          from pathlib import Path
+          import os, subprocess, tempfile
+
+          targets = [
+              ('Portfolio', 'https://rohanraj1095.github.io/', 'rohan raj'),
+              ('OwlSync API demo', 'https://owlsync-backend.onrender.com/demo/', 'owlsync'),
+          ]
+          def probe(target):
+              name, url, marker = target
+              with tempfile.TemporaryDirectory() as directory:
+                  body = Path(directory) / 'body'
+                  result = subprocess.run([
+                      'curl', '-sS', '-L', '--proto-redir', '=https',
+                      '--connect-timeout', '12', '--max-time', '100',
+                      '--max-filesize', '2097152', '-o', str(body),
+                      '-w', '%{http_code} %{time_total}', url
+                  ], capture_output=True, text=True)
+                  parts = result.stdout.strip().split()
+                  code = parts[0] if len(parts) == 2 and parts[0].isdigit() else '000'
+                  latency = float(parts[1]) if len(parts) == 2 else 0
+                  ok = result.returncode == 0 and code.startswith('2') and body.exists() and marker in body.read_text(errors='replace').lower()
+                  print(f'{name}: HTTP {code}, {latency:.2f}s, {"PASS" if ok else "FAIL"}', flush=True)
+                  return name, code, latency, ok
+
+          with ThreadPoolExecutor(max_workers=2) as pool:
+              rows = list(pool.map(probe, targets))
+          checked = datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+          passed = sum(r[3] for r in rows)
+          svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 254" role="img" aria-label="Engineering health dashboard">',
+                 '<rect width="760" height="254" rx="18" fill="#0a1220" stroke="#223754"/>',
+                 '<g font-family="Arial, sans-serif">',
+                 '<text x="28" y="37" fill="#7dd3fc" font-size="12" letter-spacing="2">ENGINEERING STATUS / LIVE CHECKS</text>',
+                 f'<text x="28" y="70" fill="#f1f5f9" font-size="24" font-weight="bold">{passed}/{len(rows)} public smoke checks passed</text>']
+          for i, (name, code, latency, ok) in enumerate(rows):
+              y = 95 + 57*i
+              color = '#5eead4' if ok else '#fb7185'
+              state = 'PASS' if ok else 'FAIL'
+              svg += [f'<rect x="28" y="{y}" width="704" height="45" rx="8" fill="#111e30"/>',
+                      f'<circle cx="47" cy="{y+22}" r="5" fill="{color}"/>',
+                      f'<text x="63" y="{y+28}" fill="#e2e8f0" font-size="15">{name}</text>',
+                      f'<text x="365" y="{y+28}" fill="#94a3b8" font-size="14">HTTP {code}  /  {latency:.2f}s</text>',
+                      f'<text x="698" y="{y+28}" fill="{color}" font-size="14" font-weight="bold" text-anchor="end">{state}</text>']
+          svg += [f'<text x="28" y="232" fill="#94a3b8" font-size="12">Last checked: {checked} | Public GET + content marker</text>', '</g></svg>']
+          Path('assets').mkdir(exist_ok=True)
+          Path('assets/engineering-status.svg').write_text(''.join(svg))
+          Path('/tmp/engineering-check-result').write_text('0' if passed == len(rows) else '1')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              print(f'## Public smoke checks — {checked}', file=summary)
+              print('', file=summary)
+              print('| Target | HTTP | Response time | Result |', file=summary)
+              print('|---|---|---|---|', file=summary)
+              for name, code, latency, ok in rows:
+                  print(f'| {name} | {code} | {latency:.2f}s | {"PASS" if ok else "FAIL"} |', file=summary)
+              print('', file=summary)
+              print('Read-only checks of public pages. Render cold starts are included. This does not test authenticated APIs or replace full integration tests.', file=summary)
+          PY
+      - name: Publish status card
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/engineering-status.svg
+          if ! git diff --cached --quiet; then
+            git commit -m 'Update engineering health snapshot'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - name: Verify smoke check outcome
+        run: test "$(cat /tmp/engineering-check-result)" = '0'
